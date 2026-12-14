@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Lead' if mode == 'edit' else 'Add Lead' }}{% endblock %}
+{% block page_heading %}{{ 'Edit Lead: ' ~ lead.lead_name if mode == 'edit' else 'Add & Score New Lead' }}{% endblock %}
+{% block page_subheading %}Pre-call customer and campaign features (call duration intentionally excluded to prevent leakage){% endblock %}
+
+{% block content %}
+<section class="glass-card">
+  <form
+    action="{{ url_for('leads.edit_lead', lead_id=lead.id) if mode == 'edit' else url_for('leads.add_lead') }}"
+    method="POST"
+    data-loading-submit
+  >
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <fieldset class="form-fieldset">
+      <legend>Lead Identity &amp; Campaign Assignment</legend>
+      <div class="grid-form">
+        <div class="field">
+          <label for="lead_name">Lead Name <span aria-hidden="true">*</span></label>
+          <input type="text" id="lead_name" name="lead_name" value="{{ lead_data.get('lead_name', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="lead_email">Contact Email</label>
+          <input type="email" id="lead_email" name="lead_email" value="{{ lead_data.get('lead_email', '') }}" placeholder="optional@company.com">
+        </div>
+        <div class="field">
+          <label for="campaign_id">Linked Campaign</label>
+          <select id="campaign_id" name="campaign_id">
+            <option value="">None</option>
+            {% for camp in campaigns %}
+            <option value="{{ camp.id }}" {% if lead_data.get('campaign_id')|string == camp.id|string %}selected{% endif %}>
+              {{ camp.campaign_name }} ({{ camp.campaign_type }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom: 0;">
+        <label for="notes">Advisor Notes</label>
+        <textarea id="notes" name="notes" placeholder="Optional context from enquiry...">{{ lead_data.get('notes', '') }}</textarea>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-fieldset">
+      <legend>Customer Demographics &amp; Financial Profile</legend>
+      <div class="grid-form">
+        <div class="field">
+          <label for="age">Age (18–100) <span aria-hidden="true">*</span></label>
+          <input type="number" id="age" name="age" min="18" max="100" value="{{ lead_data.get('age', 38) }}" required>
+        </div>
+        <div class="field">
+          <label for="job">Occupation / Job <span aria-hidden="true">*</span></label>
+          <select id="job" name="job" required>
+            {% for opt in choices['job'] %}
+            <option value="{{ opt }}" {% if lead_data.get('job') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="marital">Marital Status <span aria-hidden="true">*</span></label>
+          <select id="marital" name="marital" required>
+            {% for opt in choices['marital'] %}
+            <option value="{{ opt }}" {% if lead_data.get('marital') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="education">Education Level <span aria-hidden="true">*</span></label>
+          <select id="education" name="education" required>
+            {% for opt in choices['education'] %}
+            <option value="{{ opt }}" {% if lead_data.get('education') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="balance">Average Yearly Balance (EUR) <span aria-hidden="true">*</span></label>
+          <input type="number" id="balance" name="balance" min="-50000" max="1000000" value="{{ lead_data.get('balance', 1250) }}" required>
+        </div>
+        <div class="field">
+          <label for="default">Credit in Default <span aria-hidden="true">*</span></label>
+          <select id="default" name="default" required>
+            {% for opt in choices['default'] %}
+            <option value="{{ opt }}" {% if lead_data.get('default') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="housing">Housing Loan <span aria-hidden="true">*</span></label>
+          <select id="housing" name="housing" required>
+            {% for opt in choices['housing'] %}
+            <option value="{{ opt }}" {% if lead_data.get('housing') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="loan">Personal Loan <span aria-hidden="true">*</span></label>
+          <select id="loan" name="loan" required>
+            {% for opt in choices['loan'] %}
+            <option value="{{ opt }}" {% if lead_data.get('loan') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-fieldset">
+      <legend>Pre-Call Campaign &amp; Contact History</legend>
+      <div class="grid-form">
+        <div class="field">
+          <label for="contact">Contact Channel <span aria-hidden="true">*</span></label>
+          <select id="contact" name="contact" required>
+            {% for opt in choices['contact'] %}
+            <option value="{{ opt }}" {% if lead_data.get('contact') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="day">Planned / Last Contact Day (1–31) <span aria-hidden="true">*</span></label>
+          <input type="number" id="day" name="day" min="1" max="31" value="{{ lead_data.get('day', 15) }}" required>
+        </div>
+        <div class="field">
+          <label for="month">Campaign Month <span aria-hidden="true">*</span></label>
+          <select id="month" name="month" required>
+            {% for opt in choices['month'] %}
+            <option value="{{ opt }}" {% if lead_data.get('month') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="campaign">Contacts in Current Campaign <span aria-hidden="true">*</span></label>
+          <input type="number" id="campaign" name="campaign" min="1" max="100" value="{{ lead_data.get('campaign', 1) }}" required>
+        </div>
+        <div class="field">
+          <label for="pdays">Days Since Prior Contact <span aria-hidden="true">*</span></label>
+          <span class="hint">Use -1 (or 999) if never previously contacted</span>
+          <input type="number" id="pdays" name="pdays" min="-1" max="999" value="{{ lead_data.get('pdays', -1) }}" required>
+        </div>
+        <div class="field">
+          <label for="previous">Contacts Before Current Campaign <span aria-hidden="true">*</span></label>
+          <input type="number" id="previous" name="previous" min="0" max="300" value="{{ lead_data.get('previous', 0) }}" required>
+        </div>
+        <div class="field">
+          <label for="poutcome">Previous Campaign Outcome <span aria-hidden="true">*</span></label>
+          <select id="poutcome" name="poutcome" required>
+            {% for opt in choices['poutcome'] %}
+            <option value="{{ opt }}" {% if lead_data.get('poutcome') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <button type="submit" class="btn btn-primary" data-loading-text="Saving & Scoring...">
+        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+        {{ 'Update Lead & Re-Score' if mode == 'edit' else 'Save Lead & Run ML Scoring' }}
+      </button>
+      <a href="{{ url_for('leads.list_leads') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

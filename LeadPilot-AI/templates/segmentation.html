@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Customer Segmentation{% endblock %}
+{% block page_heading %}K-Means Customer Segmentation{% endblock %}
+{% block page_subheading %}Unsupervised clustering across {{ seg_meta.get('total_records', 0)|int }} UCI Bank Marketing customer profiles{% endblock %}
+
+{% block content %}
+{% if seg_meta and seg_meta.get('clusters') %}
+<section class="grid-kpi">
+  <div class="kpi-card">
+    <div class="kpi-head"><span>Optimal Clusters (k)</span><i class="fa-solid fa-cubes" style="color: var(--accent-cyan);" aria-hidden="true"></i></div>
+    <div class="kpi-value">{{ seg_meta.n_clusters }}</div>
+    <div class="kpi-foot">Selected from k=2..6 silhouette sweep</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-head"><span>Final Silhouette Score</span><i class="fa-solid fa-ruler-combined" style="color: var(--accent-blue);" aria-hidden="true"></i></div>
+    <div class="kpi-value" style="color: var(--accent-cyan);">{{ seg_meta.silhouette_score_sample }}</div>
+    <div class="kpi-foot">Evaluated on 8,000-row sample</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-head"><span>PCA Variance (2D)</span><i class="fa-solid fa-circle-nodes" style="color: var(--accent-indigo);" aria-hidden="true"></i></div>
+    <div class="kpi-value">{{ (seg_meta.pca_explained_variance_pct[0] + seg_meta.pca_explained_variance_pct[1])|round(1) }}%</div>
+    <div class="kpi-foot">PC1 {{ seg_meta.pca_explained_variance_pct[0] }}% + PC2 {{ seg_meta.pca_explained_variance_pct[1] }}%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-head"><span>Your DB Scored Leads</span><i class="fa-solid fa-database" style="color: var(--success);" aria-hidden="true"></i></div>
+    <div class="kpi-value">{{ user_stats.total_leads }}</div>
+    <div class="kpi-foot">Live workspace segment assignment</div>
+  </div>
+</section>
+
+<section class="grid-2" style="margin-bottom: 1.25rem;">
+  <div class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-chart-bar" aria-hidden="true"></i> Segment Size &amp; Observed Response Rate</h2>
+    </div>
+    <div class="chart-box">
+      <canvas id="clusterCompareChart" aria-label="Cluster Comparison Chart"></canvas>
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Silhouette Score Sweep (k = 2..6)</h2>
+    </div>
+    <div class="chart-box">
+      <canvas id="silhouetteChart" aria-label="Silhouette Score Chart"></canvas>
+    </div>
+  </div>
+</section>
+
+<section class="glass-card" style="margin-bottom: 1.25rem;">
+  <div class="glass-card-header">
+    <h2 class="glass-card-title"><i class="fa-solid fa-braille" aria-hidden="true"></i> 2D PCA Cluster Separation &amp; Distribution Plots</h2>
+  </div>
+  <div class="grid-2" style="margin-bottom: 0;">
+    <div>
+      <img src="{{ url_for('static', filename=seg_meta.plot_paths.cluster_pca) }}" alt="2D PCA scatter plot of K-Means customer clusters" class="ml-plot-img">
+    </div>
+    <div>
+      <img src="{{ url_for('static', filename=seg_meta.plot_paths.cluster_sizes) }}" alt="Bar chart of customer counts across K-Means clusters" class="ml-plot-img">
+    </div>
+  </div>
+</section>
+
+<section class="grid-2">
+  {% for c in seg_meta.clusters %}
+  <article class="glass-card">
+    <div class="glass-card-header">
+      <h3 class="glass-card-title"><i class="fa-solid fa-users-viewfinder" aria-hidden="true"></i> Cluster #{{ c.cluster_id }}: {{ c.label }}</h3>
+      <span class="badge badge-cyan">{{ "{:,}".format(c.size) }} leads ({{ c.share_pct }}%)</span>
+    </div>
+    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0;">{{ c.description }}</p>
+    <div class="grid-form" style="gap: 0.6rem; font-size: 0.84rem;">
+      <div><span style="color: var(--text-muted);">Mean Age:</span> <strong>{{ c.mean_age }} yrs</strong></div>
+      <div><span style="color: var(--text-muted);">Median Balance:</span> <strong>EUR {{ "{:,.0f}".format(c.median_balance) }}</strong></div>
+      <div><span style="color: var(--text-muted);">Prev. Contacted:</span> <strong>{{ c.previously_contacted_pct }}%</strong></div>
+      <div><span style="color: var(--text-muted);">Avg Campaign Contacts:</span> <strong>{{ c.mean_campaign }}</strong></div>
+      <div><span style="color: var(--text-muted);">Housing Loan Share:</span> <strong>{{ c.housing_loan_pct }}%</strong></div>
+      <div><span style="color: var(--text-muted);">Observed Subscription Rate:</span> <strong style="color: var(--accent-cyan);">{{ c.observed_yes_rate_pct }}%</strong></div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<div class="glass-card empty-state">
+  <p>Segmentation artifacts not found. Run <code>python ml/customer_segmentation.py</code>.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if seg_meta and seg_meta.get('clusters') %}
+<script>
+(() => {
+  const clusters = {{ seg_meta.clusters | tojson }};
+  const sweep = {{ seg_meta.silhouette_sweep | tojson }};
+
+  const cc = document.getElementById("clusterCompareChart");
+  if (cc) {
+    new Chart(cc, {
+      type: "bar",
+      data: {
+        labels: clusters.map(c => `C${c.cluster_id}: ${c.label.slice(0, 22)}`),
+        datasets: [
+          {
+            label: "Share of Dataset (%)",
+            data: clusters.map(c => c.share_pct),
+            backgroundColor: "rgba(56, 189, 248, 0.72)",
+            borderRadius: 6
+          },
+          {
+            label: "Observed Positive Rate (%)",
+            data: clusters.map(c => c.observed_yes_rate_pct),
+            backgroundColor: "rgba(16, 185, 129, 0.78)",
+            borderRadius: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#e2e8f0" } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
+          y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.12)" } }
+        }
+      }
+    });
+  }
+
+  const sc = document.getElementById("silhouetteChart");
+  if (sc) {
+    new Chart(sc, {
+      type: "line",
+      data: {
+        labels: sweep.map(s => `k=${s.k}`),
+        datasets: [{
+          label: "Silhouette Score",
+          data: sweep.map(s => s.silhouette_score),
+          borderColor: "#22d3ee",
+          backgroundColor: "rgba(34, 211, 238, 0.16)",
+          fill: true,
+          tension: 0.25,
+          pointRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#e2e8f0" } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
+          y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.12)" } }
+        }
+      }
+    });
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

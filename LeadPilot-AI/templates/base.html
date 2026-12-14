@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %} — {{ app_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  {% if current_user.is_authenticated %}
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar" aria-label="Workspace Navigation">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true"><i class="fa-solid fa-compass"></i></div>
+        <div>
+          <span class="brand-title">{{ app_name }}</span>
+          <span class="brand-tag">Buildathon 2026</span>
+        </div>
+      </div>
+
+      <span class="nav-section-label">Overview</span>
+      <nav aria-label="Primary">
+        <ul class="nav-list">
+          <li>
+            <a class="nav-link" href="{{ url_for('main.dashboard') }}" {% if request.endpoint == 'main.dashboard' %}aria-current="page"{% endif %}>
+              <i class="fa-solid fa-chart-line" aria-hidden="true"></i> Dashboard
+            </a>
+          </li>
+          <li>
+            <a class="nav-link" href="{{ url_for('leads.list_leads') }}" {% if request.endpoint in ['leads.list_leads', 'leads.lead_detail', 'leads.edit_lead'] %}aria-current="page"{% endif %}>
+              <i class="fa-solid fa-users" aria-hidden="true"></i> Lead Management
+            </a>
+          </li>
+          <li>
+            <a class="nav-link" href="{{ url_for('leads.add_lead') }}" {% if request.endpoint == 'leads.add_lead' %}aria-current="page"{% endif %}>
+              <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add Lead
+            </a>
+          </li>
+        </ul>
+
+        <span class="nav-section-label">AI &amp; ML Engine</span>
+        <ul class="nav-list">
+          <li>
+            <a class="nav-link" href="{{ url_for('leads.predict_page') }}" {% if request.endpoint == 'leads.predict_page' %}aria-current="page"{% endif %}>
+              <i class="fa-solid fa-bolt" aria-hidden="true"></i> AI Lead Scoring
+            </a>
+          </li>
+          <li>
+            <a class="nav-link" href="{{ url_for('leads.batch_predict') }}" {% if request.endpoint == 'leads.batch_predict' %}aria-current="page"{% endif %}>
+              <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Batch CSV Scoring
+            </a>
+          </li>
+          <li>
+            <a class="nav-link" href="{{ url_for('main.segmentation') }}" {% if request.endpoint == 'main.segmentation' %}aria-current="page"{% endif %}>
+              <i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Segmentation
+            </a>
+          </li>
+          <li>
+            <a class="nav-link" href="{{ url_for('main.analytics') }}" {% if request.endpoint == 'main.analytics' %}aria-current="page"{% endif %}>
+              <i class="fa-solid fa-magnifying-glass-chart" aria-hidden="true"></i> Model Analytics
+            </a>
+          </li>
+        </ul>
+
+        <span class="nav-section-label">Growth Automation</span>
+        <ul class="nav-list">
+          <li>
+            <a class="nav-link" href="{{ url_for('main.marketing') }}" {% if request.endpoint == 'main.marketing' %}aria-current="page"{% endif %}>
+              <i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Marketing Assistant
+            </a>
+          </li>
+          <li>
+            <a class="nav-link" href="{{ url_for('auth.profile') }}" {% if request.endpoint == 'auth.profile' %}aria-current="page"{% endif %}>
+              <i class="fa-solid fa-gear" aria-hidden="true"></i> Profile &amp; Settings
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" aria-hidden="true">{{ (current_user.full_name or current_user.username)[:2]|upper }}</div>
+          <div style="min-width: 0;">
+            <div style="font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              {{ current_user.full_name or current_user.username }}
+            </div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              {{ current_user.company_name or current_user.email }}
+            </div>
+          </div>
+        </div>
+
+        <form action="{{ url_for('auth.logout') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%;">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Sign Out
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-toggle" class="mobile-menu-btn" type="button" aria-controls="app-sidebar" aria-expanded="false">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i> Menu
+          </button>
+          <div>
+            <h1 class="page-title">{% block page_heading %}Dashboard{% endblock %}</h1>
+            <p class="page-subtitle">{% block page_subheading %}{{ app_subtitle }}{% endblock %}</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          {% block topbar_actions %}
+          <a href="{{ url_for('leads.predict_page') }}" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-bolt" aria-hidden="true"></i> Score Lead
+          </a>
+          {% endblock %}
+        </div>
+      </header>
+
+      <main class="content-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+          <div class="flash-stack" role="status" aria-live="polite">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <i class="fa-solid {% if category == 'success' %}fa-circle-check{% elif category == 'danger' %}fa-circle-exclamation{% elif category == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}" aria-hidden="true"></i>
+              <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+  <main class="auth-page">
+    {% block auth_content %}{% endblock %}
+  </main>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

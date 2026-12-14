@@ -1,0 +1,139 @@
+{
+  "algorithm": "KMeans (Scikit-learn)",
+  "trained_at": "2026-12-14T13:52:48.301644+00:00",
+  "n_clusters": 4,
+  "total_records": 45211,
+  "silhouette_score_sample": 0.161,
+  "silhouette_sweep": [
+    {
+      "k": 2,
+      "silhouette_score": 0.3681,
+      "inertia": 55925.8
+    },
+    {
+      "k": 3,
+      "silhouette_score": 0.1556,
+      "inertia": 50909.5
+    },
+    {
+      "k": 4,
+      "silhouette_score": 0.1595,
+      "inertia": 46870.6
+    },
+    {
+      "k": 5,
+      "silhouette_score": 0.1281,
+      "inertia": 44700.0
+    },
+    {
+      "k": 6,
+      "silhouette_score": 0.1402,
+      "inertia": 41265.9
+    }
+  ],
+  "pca_explained_variance_pct": [
+    26.77,
+    13.23
+  ],
+  "global_stats": {
+    "mean_age": 40.94,
+    "mean_balance": 1362.27,
+    "median_balance": 448.0,
+    "mean_campaign": 2.76,
+    "previously_contacted_pct": 18.26,
+    "housing_loan_pct": 55.58,
+    "cellular_pct": 64.77,
+    "observed_yes_rate_pct": 11.7
+  },
+  "clusters": [
+    {
+      "cluster_id": 0,
+      "size": 21297,
+      "share_pct": 47.11,
+      "mean_age": 34.0,
+      "mean_balance": 928.53,
+      "median_balance": 337.0,
+      "mean_campaign": 2.29,
+      "mean_previous": 0.0,
+      "previously_contacted_pct": 0.0,
+      "housing_loan_pct": 64.1,
+      "personal_loan_pct": 16.9,
+      "cellular_pct": 60.5,
+      "poutcome_success_pct": 0.0,
+      "observed_yes_rate_pct": 9.41,
+      "dominant_job": "blue-collar",
+      "dominant_marital": "married",
+      "dominant_education": "secondary",
+      "label": "Younger Digital-Channel Prospects",
+      "description": "Cluster #0 (21,297 leads, 47.1% of dataset): mean age 34.0, median balance EUR 337, 0.0% previously contacted, avg 2.29 campaign contacts. Traits: Younger average age profile."
+    },
+    {
+      "cluster_id": 1,
+      "size": 14031,
+      "share_pct": 31.03,
+      "mean_age": 51.6,
+      "mean_balance": 1943.15,
+      "median_balance": 610.0,
+      "mean_campaign": 2.48,
+      "mean_previous": 0.0,
+      "previously_contacted_pct": 0.2,
+      "housing_loan_pct": 39.1,
+      "personal_loan_pct": 15.9,
+      "cellular_pct": 56.6,
+      "poutcome_success_pct": 0.1,
+      "observed_yes_rate_pct": 9.42,
+      "dominant_job": "blue-collar",
+      "dominant_marital": "married",
+      "dominant_education": "secondary",
+      "label": "Established Senior & Mature Clients",
+      "description": "Cluster #1 (14,031 leads, 31.0% of dataset): mean age 51.6, median balance EUR 610, 0.2% previously contacted, avg 2.48 campaign contacts. Traits: Older age demographic, lower housing-loan burden."
+    },
+    {
+      "cluster_id": 2,
+      "size": 1655,
+      "share_pct": 3.66,
+      "mean_age": 40.3,
+      "mean_balance": 1139.39,
+      "median_balance": 302.0,
+      "mean_campaign": 14.76,
+      "mean_previous": 0.0,
+      "previously_contacted_pct": 0.1,
+      "housing_loan_pct": 51.3,
+      "personal_loan_pct": 17.7,
+      "cellular_pct": 55.4,
+      "poutcome_success_pct": 0.0,
+      "observed_yes_rate_pct": 4.41,
+      "dominant_job": "management",
+      "dominant_marital": "married",
+      "dominant_education": "secondary",
+      "label": "High-Touch Active Campaign Leads",
+      "description": "Cluster #2 (1,655 leads, 3.7% of dataset): mean age 40.3, median balance EUR 302, 0.1% previously contacted, avg 14.76 campaign contacts. Traits: Higher number of contact attempts in current campaign."
+    },
+    {
+      "cluster_id": 3,
+      "size": 8228,
+      "share_pct": 18.2,
+      "mean_age": 40.8,
+      "mean_balance": 1539.24,
+      "median_balance": 602.0,
+      "mean_campaign": 2.05,
+      "mean_previous": 3.18,
+      "previously_contacted_pct": 100.0,
+      "housing_loan_pct": 62.5,
+      "personal_loan_pct": 13.6,
+      "cellular_pct": 91.7,
+      "poutcome_success_pct": 18.2,
+      "observed_yes_rate_pct": 22.96,
+      "dominant_job": "management",
+      "dominant_marital": "married",
+      "dominant_education": "secondary",
+      "label": "Warm Re-Engagement Prospects",
+      "description": "Cluster #3 (8,228 leads, 18.2% of dataset): mean age 40.8, median balance EUR 602, 100.0% previously contacted, avg 2.05 campaign contacts. Traits: Previously contacted with notable prior campaign success, strongly reachable via cellular."
+    }
+  ],
+  "plot_paths": {
+    "silhouette_scores": "images/ml/silhouette_scores.png",
+    "cluster_sizes": "images/ml/cluster_sizes.png",
+    "cluster_pca": "images/ml/cluster_pca.png"
+  }
+}

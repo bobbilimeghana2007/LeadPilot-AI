@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Lead Management{% endblock %}
+{% block page_heading %}Lead Management{% endblock %}
+{% block page_subheading %}Search, filter, inspect, edit, and prioritize customer leads stored in SQLite{% endblock %}
+
+{% block topbar_actions %}
+<form action="{{ url_for('leads.import_sample_leads') }}" method="POST" style="display: inline;" data-loading-submit>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn btn-secondary btn-sm" data-loading-text="Importing...">
+    <i class="fa-solid fa-database" aria-hidden="true"></i> Load 10 Sample Leads
+  </button>
+</form>
+<a href="{{ url_for('leads.add_lead') }}" class="btn btn-primary btn-sm">
+  <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add Lead
+</a>
+{% endblock %}
+
+{% block content %}
+<section class="glass-card" style="margin-bottom: 1.25rem;">
+  <search>
+    <form action="{{ url_for('leads.list_leads') }}" method="GET" class="grid-form" style="align-items: end;">
+      <div class="field" style="margin-bottom: 0;">
+        <label for="q">Search Leads</label>
+        <input type="search" id="q" name="q" value="{{ search_q }}" placeholder="Name, email, or occupation...">
+      </div>
+
+      <div class="field" style="margin-bottom: 0;">
+        <label for="priority">Priority Tier</label>
+        <select id="priority" name="priority">
+          <option value="">All Priorities</option>
+          {% for tier in ['High', 'Medium', 'Low'] %}
+          <option value="{{ tier }}" {% if priority_filter == tier %}selected{% endif %}>{{ tier }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field" style="margin-bottom: 0;">
+        <label for="job">Occupation</label>
+        <select id="job" name="job">
+          <option value="">All Jobs</option>
+          {% for j in choices['job'] %}
+          <option value="{{ j }}" {% if job_filter == j %}selected{% endif %}>{{ j }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 0.5rem;">
+        <button type="submit" class="btn btn-primary">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Filter
+        </button>
+        <a href="{{ url_for('leads.list_leads') }}" class="btn btn-secondary">Reset</a>
+      </div>
+    </form>
+  </search>
+</section>
+
+<section class="glass-card">
+  <div class="glass-card-header">
+    <h2 class="glass-card-title"><i class="fa-solid fa-table-list" aria-hidden="true"></i> Stored Leads ({{ leads|length }})</h2>
+    <a href="{{ url_for('leads.batch_predict') }}" class="btn btn-secondary btn-sm">
+      <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Batch Score CSV
+    </a>
+  </div>
+
+  {% if leads %}
+  <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="leads-table-caption">
+    <table class="data-table responsive-stack">
+      <caption id="leads-table-caption">Customer leads with latest Random Forest propensity score and K-Means segment</caption>
+      <thead>
+        <tr>
+          <th>Lead Name</th>
+          <th>Profile</th>
+          <th>Balance (EUR)</th>
+          <th>Contact / Month</th>
+          <th>Propensity</th>
+          <th>Priority</th>
+          <th>Segment</th>
+          <th>Outcome</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lead in leads %}
+        {% set pred = lead.latest_prediction %}
+        <tr>
+          <th>
+            <a href="{{ url_for('leads.lead_detail', lead_id=lead.id) }}">{{ lead.lead_name }}</a>
+            {% if lead.lead_email %}
+            <div style="font-size: 0.74rem; color: var(--text-muted); font-weight: 400;">{{ lead.lead_email }}</div>
+            {% endif %}
+          </th>
+          <td data-label="Profile">{{ lead.age }} yrs · {{ lead.job }}</td>
+          <td data-label="Balance">{{ "{:,}".format(lead.balance) }}</td>
+          <td data-label="Channel">{{ lead.contact }} · {{ lead.month|upper }}</td>
+          <td data-label="Propensity">
+            {% if pred %}
+              <strong>{{ (pred.positive_probability * 100)|round(1) }}%</strong>
+            {% else %}
+              <span style="color: var(--text-muted);">Unscored</span>
+            {% endif %}
+          </td>
+          <td data-label="Priority">
+            {% if pred %}
+              <span class="badge badge-{{ pred.priority|lower }}">{{ pred.priority }}</span>
+            {% else %}
+              <span class="badge badge-low">Pending</span>
+            {% endif %}
+          </td>
+          <td data-label="Segment">{{ pred.segment_label if pred and pred.segment_label else 'N/A' }}</td>
+          <td data-label="Outcome">
+            {% if lead.actual_outcome == 'yes' %}
+              <span class="badge badge-high">Converted</span>
+            {% elif lead.actual_outcome == 'no' %}
+              <span class="badge badge-danger">No</span>
+            {% else %}
+              <span style="color: var(--text-muted);">Unverified</span>
+            {% endif %}
+          </td>
+          <td data-label="Actions">
+            <div style="display: flex; gap: 0.4rem;">
+              <a href="{{ url_for('leads.lead_detail', lead_id=lead.id) }}" class="btn btn-secondary btn-sm" title="View Details">
+                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              </a>
+              <a href="{{ url_for('leads.edit_lead', lead_id=lead.id) }}" class="btn btn-secondary btn-sm" title="Edit Lead">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </a>
+              <form action="{{ url_for('leads.delete_lead', lead_id=lead.id) }}" method="POST" onsubmit="return confirm('Delete this lead and its prediction history?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm" title="Delete Lead">
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+    <h3 style="margin: 0 0 0.4rem;">No Matching Leads Found</h3>
+    <p style="margin: 0 0 1rem;">Adjust your search filters, add a new lead, or import 10 sample UCI pre-call records.</p>
+    <a href="{{ url_for('leads.add_lead') }}" class="btn btn-primary">Add New Lead</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

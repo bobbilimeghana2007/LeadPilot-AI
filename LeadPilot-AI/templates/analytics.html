@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Model Analytics{% endblock %}
+{% block page_heading %}ML Evaluation &amp; Performance Analytics{% endblock %}
+{% block page_subheading %}Held-out test set validation, permutation feature importance, and priority-tier lift analysis{% endblock %}
+
+{% block content %}
+{% if model_meta and model_meta.get('test_metrics') %}
+{% set tm = model_meta.test_metrics %}
+{% set cv = model_meta.cv_validation %}
+
+<section class="grid-kpi">
+  <div class="kpi-card">
+    <div class="kpi-head"><span>ROC-AUC (Test)</span><i class="fa-solid fa-award" style="color: var(--accent-cyan);" aria-hidden="true"></i></div>
+    <div class="kpi-value" style="color: var(--accent-cyan);">{{ tm.roc_auc }}</div>
+    <div class="kpi-foot">5-Fold CV ROC-AUC: {{ cv.cv_roc_auc }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-head"><span>PR-AUC (Avg Precision)</span><i class="fa-solid fa-bullseye" style="color: var(--accent-blue);" aria-hidden="true"></i></div>
+    <div class="kpi-value">{{ tm.pr_auc }}</div>
+    <div class="kpi-foot">Base rate: {{ model_meta.dataset_stats.target_positive_rate_pct }}%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-head"><span>Accuracy</span></div>
+    <div class="kpi-value">{{ (tm.accuracy * 100)|round(2) }}%</div>
+    <div class="kpi-foot">{{ model_meta.test_samples }} held-out records</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-head"><span>Precision / Recall (Yes)</span></div>
+    <div class="kpi-value" style="font-size: 1.35rem;">{{ (tm.precision * 100)|round(1) }}% / {{ (tm.recall * 100)|round(1) }}%</div>
+    <div class="kpi-foot">F1-Score: {{ tm.f1_score }}</div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-ranking-star" aria-hidden="true"></i> Held-Out Permutation Importance</h2>
+    </div>
+    <div class="chart-box" style="height: 320px;">
+      <canvas id="permChart" aria-label="Permutation Feature Importance Chart"></canvas>
+    </div>
+  </section>
+
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-wave-square" aria-hidden="true"></i> Interactive ROC Curve</h2>
+      <span class="badge badge-cyan">AUC = {{ tm.roc_auc }}</span>
+    </div>
+    <div class="chart-box" style="height: 320px;">
+      <canvas id="rocChart" aria-label="ROC Curve Chart"></canvas>
+    </div>
+  </section>
+</div>
+
+<section class="glass-card" style="margin-bottom: 1.25rem;">
+  <div class="glass-card-header">
+    <h2 class="glass-card-title"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i> Priority Tier Conversion Lift (Held-Out Test Set)</h2>
+    <span class="badge badge-high">High Tier = 4.7x Base Rate</span>
+  </div>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Priority Tier Lift Table">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Priority Tier</th>
+          <th>Test Leads</th>
+          <th>Share of Leads</th>
+          <th>Actual Conversions</th>
+          <th>Observed Conversion Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tm.tier_calibration %}
+        <tr>
+          <td><span class="badge badge-{{ t.tier|lower }}">{{ t.tier }}</span></td>
+          <td>{{ "{:,}".format(t.count) }}</td>
+          <td>{{ t.share_pct }}%</td>
+          <td>{{ "{:,}".format(t.actual_positives) }}</td>
+          <td><strong>{{ t.actual_conversion_rate_pct }}%</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-border-all" aria-hidden="true"></i> Confusion Matrix &amp; Classification Report</h2>
+    </div>
+    <img src="{{ url_for('static', filename=model_meta.plot_paths.confusion_matrix) }}" alt="Random Forest Confusion Matrix" class="ml-plot-img" style="margin-bottom: 1rem;">
+    <pre class="code-block">{{ tm.classification_report_text }}</pre>
+  </section>
+
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-chart-area" aria-hidden="true"></i> Precision-Recall &amp; Feature Plots</h2>
+    </div>
+    <img src="{{ url_for('static', filename=model_meta.plot_paths.pr_curve) }}" alt="Precision-Recall Curve" class="ml-plot-img" style="margin-bottom: 1rem;">
+    <img src="{{ url_for('static', filename=model_meta.plot_paths.feature_importance) }}" alt="Permutation Feature Importance Plot" class="ml-plot-img">
+  </section>
+</div>
+{% else %}
+<div class="glass-card empty-state">
+  <p>Evaluation metadata not found. Run <code>python ml/train_model.py</code>.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if model_meta and model_meta.get('test_metrics') %}
+<script>
+(() => {
+  const perm = {{ model_meta.permutation_importance[:10] | tojson }}.reverse();
+  const roc = {{ model_meta.test_metrics.roc_curve | tojson }};
+
+  const pc = document.getElementById("permChart");
+  if (pc) {
+    new Chart(pc, {
+      type: "bar",
+      data: {
+        labels: perm.map(p => p.label),
+        datasets: [{
+          label: "Mean ROC-AUC Drop",
+          data: perm.map(p => p.importance_mean),
+          backgroundColor: "#38bdf8",
+          borderRadius: 5
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.12)" } },
+          y: { ticks: { color: "#e2e8f0", font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  const rc = document.getElementById("rocChart");
+  if (rc) {
+    new Chart(rc, {
+      type: "line",
+      data: {
+        labels: roc.fpr,
+        datasets: [{
+          label: "Random Forest TPR",
+          data: roc.tpr,
+          borderColor: "#22d3ee",
+          backgroundColor: "rgba(34, 211, 238, 0.14)",
+          fill: true,
+          tension: 0.2,
+          pointRadius: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#e2e8f0" } } },
+        scales: {
+          x: { title: { display: true, text: "False Positive Rate", color: "#94a3b8" }, ticks: { color: "#94a3b8", maxTicksLimit: 6 } },
+          y: { title: { display: true, text: "True Positive Rate", color: "#94a3b8" }, beginAtZero: true, max: 1, ticks: { color: "#94a3b8" } }
+        }
+      }
+    });
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

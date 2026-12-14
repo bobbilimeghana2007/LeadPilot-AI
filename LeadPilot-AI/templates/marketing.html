@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Marketing Assistant{% endblock %}
+{% block page_heading %}Marketing Content &amp; Campaign Assistant{% endblock %}
+{% block page_subheading %}Structured template generation + local TF-IDF cosine-similarity template matching{% endblock %}
+
+{% block content %}
+<div class="disclaimer-box" style="margin-bottom: 1.25rem;">
+  <i class="fa-solid fa-circle-info" style="color: var(--accent-cyan);" aria-hidden="true"></i>
+  <strong>Transparent Generation Method:</strong> Content is generated locally using structured business templates and Scikit-learn TF-IDF cosine-similarity matching — no external generative AI API is connected.
+</div>
+
+<div class="grid-2">
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i> Generate Campaign Assets</h2>
+    </div>
+    <form action="{{ url_for('main.marketing') }}" method="POST" data-loading-submit>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="generate">
+
+      <div class="field">
+        <label for="purpose">Campaign Purpose <span aria-hidden="true">*</span></label>
+        <input type="text" id="purpose" name="purpose" value="{{ form_values.purpose }}" required placeholder="e.g., Term Deposit Re-Engagement">
+      </div>
+
+      <div class="field">
+        <label for="target_audience">Target Audience / Segment <span aria-hidden="true">*</span></label>
+        <input type="text" id="target_audience" name="target_audience" value="{{ form_values.target_audience }}" list="segment-suggestions" required>
+        <datalist id="segment-suggestions">
+          {% for c in clusters %}
+          <option value="{{ c.label }}">
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="field">
+        <label for="product_service">Product or Service <span aria-hidden="true">*</span></label>
+        <input type="text" id="product_service" name="product_service" value="{{ form_values.product_service }}" required>
+      </div>
+
+      <div class="field">
+        <label for="tone">Preferred Tone <span aria-hidden="true">*</span></label>
+        <select id="tone" name="tone">
+          {% for t in ['professional', 'friendly', 'consultative', 'urgent'] %}
+          <option value="{{ t }}" {% if form_values.tone == t %}selected{% endif %}>{{ t|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary" data-loading-text="Generating...">
+        <i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> Generate Marketing Assets
+      </button>
+    </form>
+  </section>
+
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i> Campaign Tracker (SQLite)</h2>
+    </div>
+    <form action="{{ url_for('main.marketing') }}" method="POST" style="margin-bottom: 1rem;" data-loading-submit>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="create_campaign">
+      <div class="grid-form" style="gap: 0.75rem;">
+        <div class="field" style="margin-bottom: 0;">
+          <label for="campaign_name">Campaign Name <span aria-hidden="true">*</span></label>
+          <input type="text" id="campaign_name" name="campaign_name" required placeholder="Q4 Retention Drive">
+        </div>
+        <div class="field" style="margin-bottom: 0;">
+          <label for="campaign_type">Channel Type</label>
+          <select id="campaign_type" name="campaign_type">
+            <option value="Direct Call + Email">Direct Call + Email</option>
+            <option value="Email Nurture">Email Nurture</option>
+            <option value="SMS / Cellular">SMS / Cellular</option>
+            <option value="Social Outreach">Social Outreach</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-top: 0.65rem;">
+        <label for="campaign_audience">Target Segment</label>
+        <input type="text" id="campaign_audience" name="campaign_audience" list="segment-suggestions" placeholder="Optional segment label">
+      </div>
+      <button type="submit" class="btn btn-secondary btn-sm">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Save Campaign
+      </button>
+    </form>
+
+    {% if campaigns %}
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="Saved Campaigns">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Campaign</th>
+            <th>Channel</th>
+            <th>Audience</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for camp in campaigns %}
+          <tr>
+            <td><strong>{{ camp.campaign_name }}</strong></td>
+            <td>{{ camp.campaign_type }}</td>
+            <td>{{ camp.target_audience or 'General' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="font-size: 0.84rem; color: var(--text-muted); margin: 0;">No campaigns saved yet.</p>
+    {% endif %}
+  </section>
+</div>
+
+{% if generated %}
+<section class="glass-card" style="margin-top: 1.25rem;">
+  <div class="glass-card-header">
+    <h2 class="glass-card-title"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> Generated Marketing Copy</h2>
+    <span class="badge badge-cyan">{{ generated.generation_mode }}</span>
+  </div>
+
+  <div class="grid-2" style="margin-bottom: 1rem;">
+    <div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+        <strong>Marketing Email</strong>
+        <button type="button" class="btn btn-secondary btn-sm" data-copy-target="gen-email">
+          <i class="fa-solid fa-copy" aria-hidden="true"></i> Copy
+        </button>
+      </div>
+      <div id="gen-email" class="code-block">Subject: {{ generated.outputs.marketing_email.subject }}
+
+{{ generated.outputs.marketing_email.body }}</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 0.9rem;">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+          <strong>Promotional Message</strong>
+          <button type="button" class="btn btn-secondary btn-sm" data-copy-target="gen-promo">
+            <i class="fa-solid fa-copy" aria-hidden="true"></i> Copy
+          </button>
+        </div>
+        <div id="gen-promo" class="code-block">{{ generated.outputs.promotional_message }}</div>
+      </div>
+
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+          <strong>Social Media Caption</strong>
+          <button type="button" class="btn btn-secondary btn-sm" data-copy-target="gen-social">
+            <i class="fa-solid fa-copy" aria-hidden="true"></i> Copy
+          </button>
+        </div>
+        <div id="gen-social" class="code-block">{{ generated.outputs.social_caption }}</div>
+      </div>
+
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+          <strong>Follow-Up Message</strong>
+          <button type="button" class="btn btn-secondary btn-sm" data-copy-target="gen-followup">
+            <i class="fa-solid fa-copy" aria-hidden="true"></i> Copy
+          </button>
+        </div>
+        <div id="gen-followup" class="code-block">{{ generated.outputs.followup_message }}</div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="font-size: 0.94rem; margin: 0 0 0.55rem;">Top TF-IDF Cosine Similarity Matches</h3>
+  <div class="grid-2" style="margin-bottom: 0;">
+    {% for m in generated.tfidf_matches %}
+    <div style="padding: 0.85rem; border-radius: var(--radius-sm); background: rgba(6, 13, 27, 0.75); border: 1px solid var(--border-subtle);">
+      <div style="display: flex; justify-content: space-between; font-weight: 600; font-size: 0.88rem;">
+        <span>{{ m.title }}</span>
+        <span class="badge badge-cyan">Cosine: {{ m.similarity_score }}</span>
+      </div>
+      <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.35rem;">Recommended Channel: {{ m.channel }}</div>
+      <div style="font-size: 0.83rem; color: var(--text-secondary);">{{ m.body }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

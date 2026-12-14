@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}AI Lead Scoring{% endblock %}
+{% block page_heading %}AI Lead Scoring Engine{% endblock %}
+{% block page_subheading %}Score any prospective customer using the trained pre-call Random Forest &amp; K-Means pipelines{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('leads.batch_predict') }}" class="btn btn-secondary btn-sm">
+  <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Batch CSV Scoring
+</a>
+{% endblock %}
+
+{% block content %}
+{% if result %}
+<section class="glass-card" style="margin-bottom: 1.25rem; border-color: var(--border-accent);">
+  <div class="glass-card-header">
+    <h2 class="glass-card-title"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Prediction Result</h2>
+    <div style="display: flex; gap: 0.5rem; align-items: center;">
+      <span class="badge badge-{{ result.priority|lower }}">{{ result.priority }} Priority</span>
+      {% if saved_lead_id %}
+      <a href="{{ url_for('leads.lead_detail', lead_id=saved_lead_id) }}" class="btn btn-secondary btn-sm">
+        View Saved Lead
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom: 1rem;">
+    <div>
+      <div style="display: flex; align-items: baseline; gap: 1rem; margin-bottom: 0.65rem;">
+        <span style="font-size: 2.7rem; font-weight: 800; color: var(--accent-cyan);">{{ result.positive_probability_pct }}%</span>
+        <div>
+          <div style="font-weight: 600;">{{ result.predicted_label }}</div>
+          <div style="font-size: 0.78rem; color: var(--text-muted);">Model: <code>{{ result.model_version }}</code></div>
+        </div>
+      </div>
+
+      <div class="prob-bar-track" style="margin-bottom: 1rem;">
+        <div class="prob-bar-fill" style="width: {{ result.positive_probability_pct }}%;"></div>
+      </div>
+
+      {% if result.segment %}
+      <div style="padding: 0.75rem 0.9rem; border-radius: var(--radius-sm); background: rgba(34, 211, 238, 0.08); border: 1px solid rgba(34, 211, 238, 0.25); margin-bottom: 1rem;">
+        <div style="font-size: 0.74rem; text-transform: uppercase; color: var(--accent-cyan); font-weight: 600;">Assigned K-Means Segment</div>
+        <div style="font-weight: 600;">Cluster #{{ result.segment.cluster_id }} — {{ result.segment.label }}</div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">{{ result.segment.description }}</div>
+      </div>
+      {% endif %}
+
+      <h3 style="font-size: 0.92rem; margin: 0 0 0.5rem;">Key Drivers for This Lead</h3>
+      <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem;">
+        {% for ins in result.insights %}
+        <li style="padding: 0.6rem 0.8rem; border-radius: var(--radius-sm); background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border-subtle);">
+          <div style="display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600;">
+            <span>{{ ins.factor }}</span>
+            <span class="badge badge-cyan">{{ ins.impact }}</span>
+          </div>
+          <div style="font-size: 0.79rem; color: var(--text-secondary);">{{ ins.detail }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div>
+      <h3 style="font-size: 0.95rem; margin: 0 0 0.6rem;">Smart Follow-Up Suggestions</h3>
+      <div style="display: flex; flex-direction: column; gap: 0.55rem; margin-bottom: 0.9rem;">
+        {% for s in result.followup.suggestions %}
+        <div style="padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border-subtle);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.15rem;">
+            <strong style="font-size: 0.86rem;">{{ s.title }}</strong>
+            <span class="badge badge-medium">{{ s.badge }}</span>
+          </div>
+          <p style="margin: 0; font-size: 0.8rem; color: var(--text-secondary);">{{ s.detail }}</p>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% if result.followup.recommended_templates %}
+      <h3 style="font-size: 0.9rem; margin: 0 0 0.45rem;">TF-IDF Matched Message Template</h3>
+      {% set tpl = result.followup.recommended_templates[0] %}
+      <div style="padding: 0.7rem 0.85rem; border-radius: var(--radius-sm); background: rgba(6, 13, 27, 0.75); border: 1px solid var(--border-subtle);">
+        <div style="display: flex; justify-content: space-between; font-size: 0.83rem; font-weight: 600;">
+          <span>{{ tpl.title }}</span>
+          <span style="color: var(--accent-cyan);">Similarity: {{ tpl.similarity_score }}</span>
+        </div>
+        <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.25rem;">Channel: {{ tpl.channel }}</div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary);">{{ tpl.body }}</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="disclaimer-box">
+    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ result.disclaimer }}
+  </div>
+</section>
+{% endif %}
+
+<section class="glass-card">
+  <div class="glass-card-header">
+    <h2 class="glass-card-title"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Lead Input Parameters (15 Pre-Call Features)</h2>
+    <span class="badge badge-cyan">No Call Duration Required</span>
+  </div>
+
+  <form action="{{ url_for('leads.predict_page') }}" method="POST" data-loading-submit>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <fieldset class="form-fieldset">
+      <legend>Customer &amp; Financial Features</legend>
+      <div class="grid-form">
+        <div class="field">
+          <label for="age">Age (18–100) <span aria-hidden="true">*</span></label>
+          <input type="number" id="age" name="age" min="18" max="100" value="{{ lead_data.get('age', 38) }}" required>
+        </div>
+        <div class="field">
+          <label for="job">Occupation / Job <span aria-hidden="true">*</span></label>
+          <select id="job" name="job" required>
+            {% for opt in choices['job'] %}
+            <option value="{{ opt }}" {% if lead_data.get('job') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="marital">Marital Status <span aria-hidden="true">*</span></label>
+          <select id="marital" name="marital" required>
+            {% for opt in choices['marital'] %}
+            <option value="{{ opt }}" {% if lead_data.get('marital') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="education">Education <span aria-hidden="true">*</span></label>
+          <select id="education" name="education" required>
+            {% for opt in choices['education'] %}
+            <option value="{{ opt }}" {% if lead_data.get('education') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="balance">Average Yearly Balance (EUR) <span aria-hidden="true">*</span></label>
+          <input type="number" id="balance" name="balance" min="-50000" max="1000000" value="{{ lead_data.get('balance', 1250) }}" required>
+        </div>
+        <div class="field">
+          <label for="default">Credit in Default <span aria-hidden="true">*</span></label>
+          <select id="default" name="default" required>
+            {% for opt in choices['default'] %}
+            <option value="{{ opt }}" {% if lead_data.get('default') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="housing">Housing Loan <span aria-hidden="true">*</span></label>
+          <select id="housing" name="housing" required>
+            {% for opt in choices['housing'] %}
+            <option value="{{ opt }}" {% if lead_data.get('housing') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="loan">Personal Loan <span aria-hidden="true">*</span></label>
+          <select id="loan" name="loan" required>
+            {% for opt in choices['loan'] %}
+            <option value="{{ opt }}" {% if lead_data.get('loan') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-fieldset">
+      <legend>Campaign &amp; Contact Context</legend>
+      <div class="grid-form">
+        <div class="field">
+          <label for="contact">Contact Channel <span aria-hidden="true">*</span></label>
+          <select id="contact" name="contact" required>
+            {% for opt in choices['contact'] %}
+            <option value="{{ opt }}" {% if lead_data.get('contact') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="day">Contact Day (1–31) <span aria-hidden="true">*</span></label>
+          <input type="number" id="day" name="day" min="1" max="31" value="{{ lead_data.get('day', 15) }}" required>
+        </div>
+        <div class="field">
+          <label for="month">Campaign Month <span aria-hidden="true">*</span></label>
+          <select id="month" name="month" required>
+            {% for opt in choices['month'] %}
+            <option value="{{ opt }}" {% if lead_data.get('month') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="campaign">Campaign Contacts <span aria-hidden="true">*</span></label>
+          <input type="number" id="campaign" name="campaign" min="1" max="100" value="{{ lead_data.get('campaign', 1) }}" required>
+        </div>
+        <div class="field">
+          <label for="pdays">Days Since Last Contact <span aria-hidden="true">*</span></label>
+          <span class="hint">-1 or 999 = Never contacted</span>
+          <input type="number" id="pdays" name="pdays" min="-1" max="999" value="{{ lead_data.get('pdays', -1) }}" required>
+        </div>
+        <div class="field">
+          <label for="previous">Prior Contacts <span aria-hidden="true">*</span></label>
+          <input type="number" id="previous" name="previous" min="0" max="300" value="{{ lead_data.get('previous', 0) }}" required>
+        </div>
+        <div class="field">
+          <label for="poutcome">Previous Outcome <span aria-hidden="true">*</span></label>
+          <select id="poutcome" name="poutcome" required>
+            {% for opt in choices['poutcome'] %}
+            <option value="{{ opt }}" {% if lead_data.get('poutcome') == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-fieldset">
+      <legend>Optional: Save Prediction to Lead Database</legend>
+      <div style="display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.85rem;">
+        <input type="checkbox" id="save_lead" name="save_lead" value="1" {% if lead_data.get('save_lead') == '1' %}checked{% endif %} style="accent-color: var(--accent-cyan);">
+        <label for="save_lead">Save this scored prospect to my SQLite lead database</label>
+      </div>
+      <div class="grid-form">
+        <div class="field" style="margin-bottom: 0;">
+          <label for="lead_name">Lead Name (required if saving)</label>
+          <input type="text" id="lead_name" name="lead_name" value="{{ lead_data.get('lead_name', '') }}" placeholder="e.g., Priya Nair">
+        </div>
+        <div class="field" style="margin-bottom: 0;">
+          <label for="lead_email">Lead Email (optional)</label>
+          <input type="email" id="lead_email" name="lead_email" value="{{ lead_data.get('lead_email', '') }}" placeholder="priya@example.com">
+        </div>
+      </div>
+    </fieldset>
+
+    <button type="submit" class="btn btn-primary" data-loading-text="Running ML Inference...">
+      <i class="fa-solid fa-bolt" aria-hidden="true"></i> Run AI Lead Prediction
+    </button>
+  </form>
+</section>
+{% endblock %}

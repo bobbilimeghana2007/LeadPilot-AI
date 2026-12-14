@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card" style="width: min(100%, 520px);">
+  <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
+    <div class="brand-icon" aria-hidden="true"><i class="fa-solid fa-compass"></i></div>
+    <div>
+      <h1 style="margin: 0; font-size: 1.35rem;">{{ app_name }}</h1>
+      <p style="margin: 0; font-size: 0.8rem; color: var(--accent-cyan);">SVC BUILDATHON 2026</p>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-stack" role="status" aria-live="polite">
+      {% for category, message in messages %}
+      <div class="alert alert-{{ category }}">
+        <span>{{ message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <h2 style="margin: 0 0 0.25rem; font-size: 1.15rem;">Create your account</h2>
+  <p style="margin: 0 0 1.15rem; font-size: 0.86rem; color: var(--text-secondary);">
+    Start scoring customer leads and exploring machine learning insights.
+  </p>
+
+  <form action="{{ url_for('auth.register') }}" method="POST" data-loading-submit>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid-form" style="gap: 0.85rem;">
+      <div class="field">
+        <label for="username">Username <span aria-hidden="true">*</span></label>
+        <span id="reg-user-hint" class="hint">3–32 chars: letters, digits, ., _, -</span>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          value="{{ form_data.get('username', '') }}"
+          pattern="[A-Za-z0-9_.-]{3,32}"
+          autocomplete="username"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-describedby="reg-user-hint"
+          required
+        >
+        <div class="error-msg">Username must be 3–32 allowed characters.</div>
+      </div>
+
+      <div class="field">
+        <label for="email">Work Email <span aria-hidden="true">*</span></label>
+        <span id="reg-email-hint" class="hint">Format: you@company.com</span>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          value="{{ form_data.get('email', '') }}"
+          autocomplete="email"
+          autocorrect="off"
+          autocapitalize="none"
+          aria-describedby="reg-email-hint"
+          required
+        >
+        <div class="error-msg">Please enter a valid email address.</div>
+      </div>
+    </div>
+
+    <div class="grid-form" style="gap: 0.85rem;">
+      <div class="field">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" value="{{ form_data.get('full_name', '') }}" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="company_name">Company / Team</label>
+        <input type="text" id="company_name" name="company_name" value="{{ form_data.get('company_name', '') }}" autocomplete="organization">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="password">Password <span aria-hidden="true">*</span></label>
+      <span id="reg-pw-hint" class="hint">Minimum 8 characters</span>
+      <div class="password-wrap">
+        <input
+          type="password"
+          id="password"
+          name="password"
+          minlength="8"
+          autocomplete="new-password"
+          aria-describedby="reg-pw-hint"
+          required
+        >
+        <button type="button" class="password-toggle" data-toggle-password="password" aria-pressed="false" aria-label="Show password">
+          <i class="fa-solid fa-eye" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="error-msg">Password must be at least 8 characters long.</div>
+    </div>
+
+    <div class="field">
+      <label for="confirm_password">Confirm Password <span aria-hidden="true">*</span></label>
+      <input type="password" id="confirm_password" name="confirm_password" minlength="8" autocomplete="new-password" required>
+      <div class="error-msg">Please re-enter your password.</div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%;" data-loading-text="Creating account...">
+      <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Register Account
+    </button>
+  </form>
+
+  <p style="margin: 1.15rem 0 0; text-align: center; font-size: 0.86rem; color: var(--text-secondary);">
+    Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+  </p>
+</div>
+{% endblock %}

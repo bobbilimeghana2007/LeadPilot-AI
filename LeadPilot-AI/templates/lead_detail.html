@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}{{ lead.lead_name }}{% endblock %}
+{% block page_heading %}{{ lead.lead_name }}{% endblock %}
+{% block page_subheading %}Individual lead profile, ML propensity breakdown, follow-up assistant, and prediction history{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('leads.edit_lead', lead_id=lead.id) }}" class="btn btn-secondary btn-sm">
+  <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit Lead
+</a>
+<form action="{{ url_for('leads.rescore_lead', lead_id=lead.id) }}" method="POST" style="display: inline;" data-loading-submit>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn btn-primary btn-sm" data-loading-text="Scoring...">
+    <i class="fa-solid fa-rotate" aria-hidden="true"></i> Re-Score Lead
+  </button>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Latest AI Propensity Score</h2>
+      {% if latest %}
+      <span class="badge badge-{{ latest.priority|lower }}">{{ latest.priority }} Priority</span>
+      {% endif %}
+    </div>
+
+    {% if latest %}
+    {% set pct = (latest.positive_probability * 100)|round(2) %}
+    <div style="display: flex; align-items: baseline; gap: 1rem; margin-bottom: 0.75rem;">
+      <div style="font-size: 2.6rem; font-weight: 800; color: var(--accent-cyan);">{{ pct }}%</div>
+      <div style="color: var(--text-secondary);">
+        Predicted class: <strong>{{ 'Yes (Likely Positive)' if latest.predicted_class == 1 else 'No (Unlikely)' }}</strong>
+        <div style="font-size: 0.78rem; color: var(--text-muted);">Model: {{ latest.model_version }}</div>
+      </div>
+    </div>
+
+    <div class="prob-bar-track" style="margin-bottom: 1rem;">
+      <div class="prob-bar-fill" style="width: {{ pct }}%;"></div>
+    </div>
+
+    {% if latest.segment_label %}
+    <div style="padding: 0.75rem 0.9rem; border-radius: var(--radius-sm); background: rgba(34, 211, 238, 0.08); border: 1px solid rgba(34, 211, 238, 0.25); margin-bottom: 1rem;">
+      <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent-cyan); font-weight: 600;">K-Means Customer Segment</div>
+      <div style="font-weight: 600;">Cluster #{{ latest.cluster_id }} — {{ latest.segment_label }}</div>
+    </div>
+    {% endif %}
+
+    <h3 style="font-size: 0.92rem; margin: 0 0 0.6rem;">Explainable Signal Breakdown</h3>
+    <ul style="list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: 0.55rem;">
+      {% for ins in insights %}
+      <li style="padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border-subtle);">
+        <div style="display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.86rem; font-weight: 600;">
+          <span>{{ ins.factor }}</span>
+          <span class="badge badge-cyan">{{ ins.impact }}</span>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">{{ ins.detail }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <div class="disclaimer-box">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      Propensity is a statistical estimate based on the UCI Bank Marketing proxy model and never guarantees conversion.
+    </div>
+    {% else %}
+    <p>This lead has not been scored yet. Click <strong>Re-Score Lead</strong> above.</p>
+    {% endif %}
+  </section>
+
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Smart Follow-Up Assistant</h2>
+      <span class="badge badge-cyan">Advisory Suggestions</span>
+    </div>
+
+    {% if followup %}
+    <div style="display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 1rem;">
+      {% for item in followup.suggestions %}
+      <div style="padding: 0.75rem 0.9rem; border-radius: var(--radius-sm); background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border-subtle);">
+        <div style="display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.2rem;">
+          <strong style="font-size: 0.9rem;">{{ item.title }}</strong>
+          <span class="badge badge-medium">{{ item.badge }}</span>
+        </div>
+        <p style="margin: 0; font-size: 0.82rem; color: var(--text-secondary);">{{ item.detail }}</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <h3 style="font-size: 0.9rem; margin: 0 0 0.5rem;">TF-IDF Matched Outreach Templates</h3>
+    {% for tpl in followup.recommended_templates %}
+    <div style="padding: 0.7rem 0.85rem; border-radius: var(--radius-sm); background: rgba(6, 13, 27, 0.7); border: 1px solid var(--border-subtle); margin-bottom: 0.55rem;">
+      <div style="display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 600;">
+        <span>{{ tpl.title }}</span>
+        <span style="color: var(--accent-cyan);">Similarity: {{ tpl.similarity_score }}</span>
+      </div>
+      <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.25rem;">Channel: {{ tpl.channel }}</div>
+      <div style="font-size: 0.82rem; color: var(--text-secondary);">{{ tpl.body }}</div>
+    </div>
+    {% endfor %}
+
+    <p style="font-size: 0.76rem; color: var(--text-muted); margin: 0.5rem 0 0;">{{ followup.disclaimer }}</p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-address-card" aria-hidden="true"></i> Lead Attributes &amp; Verified Outcome</h2>
+    </div>
+
+    <div class="grid-form" style="gap: 0.65rem; font-size: 0.86rem; margin-bottom: 1.15rem;">
+      <div><span style="color: var(--text-muted);">Age:</span> <strong>{{ lead.age }}</strong></div>
+      <div><span style="color: var(--text-muted);">Job:</span> <strong>{{ lead.job }}</strong></div>
+      <div><span style="color: var(--text-muted);">Marital:</span> <strong>{{ lead.marital }}</strong></div>
+      <div><span style="color: var(--text-muted);">Education:</span> <strong>{{ lead.education }}</strong></div>
+      <div><span style="color: var(--text-muted);">Balance:</span> <strong>EUR {{ "{:,}".format(lead.balance) }}</strong></div>
+      <div><span style="color: var(--text-muted);">Default / Housing / Loan:</span> <strong>{{ lead.default }} / {{ lead.housing }} / {{ lead.loan }}</strong></div>
+      <div><span style="color: var(--text-muted);">Channel / Date:</span> <strong>{{ lead.contact }} ({{ lead.day }} {{ lead.month|upper }})</strong></div>
+      <div><span style="color: var(--text-muted);">Campaign / Previous / Pdays:</span> <strong>{{ lead.campaign }} / {{ lead.previous }} / {{ lead.pdays }}</strong></div>
+      <div><span style="color: var(--text-muted);">Prior Outcome:</span> <strong>{{ lead.poutcome }}</strong></div>
+    </div>
+
+    <form action="{{ url_for('leads.update_outcome', lead_id=lead.id) }}" method="POST" style="display: flex; gap: 0.65rem; align-items: end; flex-wrap: wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field" style="margin-bottom: 0; min-width: 210px;">
+        <label for="actual_outcome">Record Verified Campaign Outcome</label>
+        <select id="actual_outcome" name="actual_outcome">
+          <option value="" {% if not lead.actual_outcome %}selected{% endif %}>Not Yet Verified</option>
+          <option value="yes" {% if lead.actual_outcome == 'yes' %}selected{% endif %}>Yes (Converted)</option>
+          <option value="no" {% if lead.actual_outcome == 'no' %}selected{% endif %}>No (Declined)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-secondary">Save Outcome</button>
+    </form>
+  </section>
+
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-history" aria-hidden="true"></i> Prediction History ({{ lead.predictions|length }})</h2>
+    </div>
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="Lead Prediction History">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Timestamp (UTC)</th>
+            <th>Probability</th>
+            <th>Priority</th>
+            <th>Segment</th>
+            <th>Model</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in lead.predictions %}
+          <tr>
+            <td>{{ p.predicted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td><strong>{{ (p.positive_probability * 100)|round(2) }}%</strong></td>
+            <td><span class="badge badge-{{ p.priority|lower }}">{{ p.priority }}</span></td>
+            <td>{{ p.segment_label or 'N/A' }}</td>
+            <td><code>{{ p.model_version }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

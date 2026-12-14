@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Settings{% endblock %}
+{% block page_heading %}Profile &amp; Security Settings{% endblock %}
+{% block page_subheading %}Manage your LeadPilot AI account details and password{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Account Details</h2>
+      <span class="badge badge-cyan">@{{ current_user.username }}</span>
+    </div>
+    <form action="{{ url_for('auth.profile') }}" method="POST" data-loading-submit>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="update_profile">
+
+      <div class="field">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" value="{{ current_user.full_name or '' }}" autocomplete="name">
+      </div>
+
+      <div class="field">
+        <label for="email">Email Address <span aria-hidden="true">*</span></label>
+        <input type="email" id="email" name="email" value="{{ current_user.email }}" required autocomplete="email">
+      </div>
+
+      <div class="field">
+        <label for="company_name">Company / Organization</label>
+        <input type="text" id="company_name" name="company_name" value="{{ current_user.company_name or '' }}" autocomplete="organization">
+      </div>
+
+      <button type="submit" class="btn btn-primary" data-loading-text="Saving...">
+        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save Profile Changes
+      </button>
+    </form>
+  </section>
+
+  <section class="glass-card">
+    <div class="glass-card-header">
+      <h2 class="glass-card-title"><i class="fa-solid fa-key" aria-hidden="true"></i> Change Password</h2>
+    </div>
+    <form action="{{ url_for('auth.profile') }}" method="POST" data-loading-submit>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="change_password">
+
+      <div class="field">
+        <label for="current_password">Current Password <span aria-hidden="true">*</span></label>
+        <input type="password" id="current_password" name="current_password" required autocomplete="current-password">
+      </div>
+
+      <div class="field">
+        <label for="new_password">New Password <span aria-hidden="true">*</span></label>
+        <span class="hint">Minimum 8 characters</span>
+        <input type="password" id="new_password" name="new_password" minlength="8" required autocomplete="new-password">
+      </div>
+
+      <div class="field">
+        <label for="confirm_password">Confirm New Password <span aria-hidden="true">*</span></label>
+        <input type="password" id="confirm_password" name="confirm_password" minlength="8" required autocomplete="new-password">
+      </div>
+
+      <button type="submit" class="btn btn-secondary" data-loading-text="Updating...">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Update Password
+      </button>
+    </form>
+  </section>
+</div>
+{% endblock %}

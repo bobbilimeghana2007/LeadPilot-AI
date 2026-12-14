@@ -1,0 +1,647 @@
+{
+  "model_version": "rf-bank-v1.0",
+  "algorithm": "RandomForestClassifier (Scikit-learn)",
+  "trained_at": "2026-12-14T13:52:35.940359+00:00",
+  "dataset_file": "data/bank-full.csv",
+  "dataset_stats": {
+    "rows": 45211,
+    "columns": 17,
+    "column_names": [
+      "age",
+      "job",
+      "marital",
+      "education",
+      "default",
+      "balance",
+      "housing",
+      "loan",
+      "contact",
+      "day",
+      "month",
+      "duration",
+      "campaign",
+      "pdays",
+      "previous",
+      "poutcome",
+      "y"
+    ],
+    "missing_values_total": 0,
+    "duplicate_rows": 0,
+    "target_counts": {
+      "no": 39922,
+      "yes": 5289
+    },
+    "target_positive_rate_pct": 11.7,
+    "pdays_minus_one_count": 36954,
+    "pdays_999_count": 0,
+    "previously_contacted_count": 8257,
+    "numeric_summary": {
+      "age": {
+        "min": 18.0,
+        "median": 39.0,
+        "mean": 40.94,
+        "max": 95.0
+      },
+      "balance": {
+        "min": -8019.0,
+        "median": 448.0,
+        "mean": 1362.27,
+        "max": 102127.0
+      },
+      "day": {
+        "min": 1.0,
+        "median": 16.0,
+        "mean": 15.81,
+        "max": 31.0
+      },
+      "campaign": {
+        "min": 1.0,
+        "median": 2.0,
+        "mean": 2.76,
+        "max": 63.0
+      },
+      "pdays": {
+        "min": -1.0,
+        "median": -1.0,
+        "mean": 40.2,
+        "max": 871.0
+      },
+      "previous": {
+        "min": 0.0,
+        "median": 0.0,
+        "mean": 0.58,
+        "max": 275.0
+      }
+    }
+  },
+  "train_samples": 36168,
+  "test_samples": 9043,
+  "raw_features": [
+    "age",
+    "balance",
+    "day",
+    "campaign",
+    "pdays",
+    "previous",
+    "job",
+    "marital",
+    "education",
+    "default",
+    "housing",
+    "loan",
+    "contact",
+    "month",
+    "poutcome"
+  ],
+  "excluded_leakage_features": [
+    "duration"
+  ],
+  "decision_threshold": 0.5,
+  "thresholds": {
+    "medium": 0.35,
+    "high": 0.65
+  },
+  "cv_validation": {
+    "cv_folds": 5,
+    "cv_roc_auc": 0.793,
+    "cv_pr_auc": 0.438,
+    "cv_optimal_f1_threshold": 0.511,
+    "cv_optimal_f1_score": 0.4724
+  },
+  "test_metrics": {
+    "accuracy": 0.859,
+    "precision": 0.4204,
+    "recall": 0.5416,
+    "f1_score": 0.4734,
+    "roc_auc": 0.8029,
+    "pr_auc": 0.4519,
+    "confusion_matrix": {
+      "tn": 7195,
+      "fp": 790,
+      "fn": 485,
+      "tp": 573,
+      "matrix": [
+        [
+          7195,
+          790
+        ],
+        [
+          485,
+          573
+        ]
+      ]
+    },
+    "classification_report": {
+      "No (0)": {
+        "precision": 0.9368489583333334,
+        "recall": 0.9010644959298685,
+        "f1-score": 0.918608362591765,
+        "support": 7985.0
+      },
+      "Yes (1)": {
+        "precision": 0.4203961848862803,
+        "recall": 0.5415879017013232,
+        "f1-score": 0.47335811648079307,
+        "support": 1058.0
+      },
+      "accuracy": 0.8590069667145859,
+      "macro avg": {
+        "precision": 0.6786225716098069,
+        "recall": 0.7213261988155959,
+        "f1-score": 0.695983239536279,
+        "support": 9043.0
+      },
+      "weighted avg": {
+        "precision": 0.8764257542741736,
+        "recall": 0.8590069667145859,
+        "f1-score": 0.8665156101439702,
+        "support": 9043.0
+      }
+    },
+    "classification_report_text": "              precision    recall  f1-score   support\n\n      No (0)       0.94      0.90      0.92      7985\n     Yes (1)       0.42      0.54      0.47      1058\n\n    accuracy                           0.86      9043\n   macro avg       0.68      0.72      0.70      9043\nweighted avg       0.88      0.86      0.87      9043\n",
+    "tier_calibration": [
+      {
+        "tier": "High",
+        "count": 738,
+        "share_pct": 8.16,
+        "actual_positives": 406,
+        "actual_conversion_rate_pct": 55.01
+      },
+      {
+        "tier": "Medium",
+        "count": 2206,
+        "share_pct": 24.39,
+        "actual_positives": 372,
+        "actual_conversion_rate_pct": 16.86
+      },
+      {
+        "tier": "Low",
+        "count": 6099,
+        "share_pct": 67.44,
+        "actual_positives": 280,
+        "actual_conversion_rate_pct": 4.59
+      }
+    ],
+    "roc_curve": {
+      "fpr": [
+        0.0,
+        0.0016,
+        0.0035,
+        0.0055,
+        0.0075,
+        0.0095,
+        0.0124,
+        0.0159,
+        0.0185,
+        0.0217,
+        0.0253,
+        0.0291,
+        0.0327,
+        0.0357,
+        0.0396,
+        0.0418,
+        0.0461,
+        0.0528,
+        0.0577,
+        0.0612,
+        0.0671,
+        0.0756,
+        0.0805,
+        0.0863,
+        0.0923,
+        0.1006,
+        0.1085,
+        0.1157,
+        0.1252,
+        0.1325,
+        0.1424,
+        0.1539,
+        0.1646,
+        0.1755,
+        0.1896,
+        0.2011,
+        0.2197,
+        0.2327,
+        0.2527,
+        0.2639,
+        0.2779,
+        0.2923,
+        0.3151,
+        0.3453,
+        0.3709,
+        0.3936,
+        0.412,
+        0.4371,
+        0.4596,
+        0.473,
+        0.4982,
+        0.528,
+        0.5535,
+        0.5846,
+        0.6204,
+        0.6665,
+        0.6992,
+        0.7456,
+        0.7736,
+        0.8331,
+        0.8964,
+        0.9421,
+        1.0
+      ],
+      "tpr": [
+        0.0,
+        0.0406,
+        0.0737,
+        0.1229,
+        0.1503,
+        0.1881,
+        0.2023,
+        0.224,
+        0.2429,
+        0.2665,
+        0.2798,
+        0.3025,
+        0.3195,
+        0.3478,
+        0.3696,
+        0.3856,
+        0.4017,
+        0.4187,
+        0.4395,
+        0.4527,
+        0.4679,
+        0.482,
+        0.4991,
+        0.518,
+        0.5321,
+        0.5444,
+        0.5605,
+        0.5737,
+        0.5888,
+        0.603,
+        0.6144,
+        0.6285,
+        0.6399,
+        0.6522,
+        0.6635,
+        0.6758,
+        0.689,
+        0.7013,
+        0.7127,
+        0.7259,
+        0.7382,
+        0.7495,
+        0.7628,
+        0.7741,
+        0.7854,
+        0.7987,
+        0.811,
+        0.8242,
+        0.8384,
+        0.8516,
+        0.8639,
+        0.8743,
+        0.8866,
+        0.8979,
+        0.9093,
+        0.9225,
+        0.9338,
+        0.9452,
+        0.9575,
+        0.9688,
+        0.9802,
+        0.9915,
+        1.0
+      ]
+    },
+    "pr_curve": {
+      "recall": [
+        1.0,
+        0.9953,
+        0.9943,
+        0.9915,
+        0.9905,
+        0.9849,
+        0.9792,
+        0.9754,
+        0.9707,
+        0.9688,
+        0.966,
+        0.9622,
+        0.9584,
+        0.9499,
+        0.9433,
+        0.9367,
+        0.9348,
+        0.9319,
+        0.9244,
+        0.9197,
+        0.913,
+        0.9064,
+        0.9008,
+        0.896,
+        0.8894,
+        0.8847,
+        0.8743,
+        0.8667,
+        0.8592,
+        0.8526,
+        0.8365,
+        0.8289,
+        0.8185,
+        0.8053,
+        0.7968,
+        0.7845,
+        0.7779,
+        0.7656,
+        0.7628,
+        0.7524,
+        0.741,
+        0.7297,
+        0.7098,
+        0.7004,
+        0.6843,
+        0.672,
+        0.6569,
+        0.6399,
+        0.621,
+        0.6021,
+        0.5775,
+        0.5473,
+        0.518,
+        0.4754,
+        0.4442,
+        0.4008,
+        0.3403,
+        0.2769,
+        0.2174,
+        0.1333,
+        0.0321
+      ],
+      "precision": [
+        0.117,
+        0.1184,
+        0.1203,
+        0.1221,
+        0.1241,
+        0.1256,
+        0.1272,
+        0.1291,
+        0.1309,
+        0.1332,
+        0.1355,
+        0.1377,
+        0.14,
+        0.1417,
+        0.1437,
+        0.1459,
+        0.1489,
+        0.1519,
+        0.1542,
+        0.1571,
+        0.1599,
+        0.1627,
+        0.1659,
+        0.1695,
+        0.1729,
+        0.1768,
+        0.1799,
+        0.1837,
+        0.1877,
+        0.1922,
+        0.1948,
+        0.1997,
+        0.2041,
+        0.2082,
+        0.2139,
+        0.2189,
+        0.226,
+        0.232,
+        0.2415,
+        0.2494,
+        0.2577,
+        0.2669,
+        0.2739,
+        0.2859,
+        0.2965,
+        0.3102,
+        0.3245,
+        0.3399,
+        0.3567,
+        0.3765,
+        0.3962,
+        0.4159,
+        0.4412,
+        0.4606,
+        0.4989,
+        0.5354,
+        0.5607,
+        0.5955,
+        0.6725,
+        0.7344,
+        0.8095
+      ]
+    }
+  },
+  "permutation_importance": [
+    {
+      "feature": "contact",
+      "label": "Contact Channel",
+      "importance_mean": 0.06703,
+      "importance_std": 0.00321
+    },
+    {
+      "feature": "month",
+      "label": "Last Contact Month",
+      "importance_mean": 0.05692,
+      "importance_std": 0.00433
+    },
+    {
+      "feature": "day",
+      "label": "Last Contact Day of Month",
+      "importance_mean": 0.01544,
+      "importance_std": 0.00196
+    },
+    {
+      "feature": "housing",
+      "label": "Housing Loan",
+      "importance_mean": 0.01452,
+      "importance_std": 0.00145
+    },
+    {
+      "feature": "poutcome",
+      "label": "Previous Campaign Outcome",
+      "importance_mean": 0.01151,
+      "importance_std": 0.00202
+    },
+    {
+      "feature": "pdays",
+      "label": "Days Since Previous Contact (-1 or 999 = Never)",
+      "importance_mean": 0.00872,
+      "importance_std": 0.00171
+    },
+    {
+      "feature": "campaign",
+      "label": "Contacts in Current Campaign",
+      "importance_mean": 0.00766,
+      "importance_std": 0.00169
+    },
+    {
+      "feature": "balance",
+      "label": "Average Yearly Balance (EUR)",
+      "importance_mean": 0.0071,
+      "importance_std": 0.00185
+    },
+    {
+      "feature": "marital",
+      "label": "Marital Status",
+      "importance_mean": 0.00638,
+      "importance_std": 0.00199
+    },
+    {
+      "feature": "loan",
+      "label": "Personal Loan",
+      "importance_mean": 0.00587,
+      "importance_std": 0.00134
+    },
+    {
+      "feature": "age",
+      "label": "Customer Age",
+      "importance_mean": 0.00461,
+      "importance_std": 0.00127
+    },
+    {
+      "feature": "job",
+      "label": "Occupation / Job",
+      "importance_mean": 0.00223,
+      "importance_std": 0.00105
+    },
+    {
+      "feature": "education",
+      "label": "Education Level",
+      "importance_mean": 0.00183,
+      "importance_std": 0.00134
+    },
+    {
+      "feature": "previous",
+      "label": "Contacts Before Current Campaign",
+      "importance_mean": 0.00106,
+      "importance_std": 0.001
+    },
+    {
+      "feature": "default",
+      "label": "Credit in Default",
+      "importance_mean": -0.00072,
+      "importance_std": 0.00014
+    }
+  ],
+  "top_encoded_importances": [
+    {
+      "feature": "num__balance",
+      "importance": 0.1083
+    },
+    {
+      "feature": "num__age",
+      "importance": 0.09956
+    },
+    {
+      "feature": "num__day",
+      "importance": 0.08965
+    },
+    {
+      "feature": "cat__poutcome_success",
+      "importance": 0.06673
+    },
+    {
+      "feature": "num__pdays_clean",
+      "importance": 0.05245
+    },
+    {
+      "feature": "cat__contact_unknown",
+      "importance": 0.05185
+    },
+    {
+      "feature": "num__campaign",
+      "importance": 0.05066
+    },
+    {
+      "feature": "cat__housing_yes",
+      "importance": 0.03285
+    },
+    {
+      "feature": "cat__contact_cellular",
+      "importance": 0.03092
+    },
+    {
+      "feature": "cat__housing_no",
+      "importance": 0.03088
+    },
+    {
+      "feature": "num__previous",
+      "importance": 0.02629
+    },
+    {
+      "feature": "cat__month_may",
+      "importance": 0.01741
+    },
+    {
+      "feature": "cat__poutcome_unknown",
+      "importance": 0.0172
+    },
+    {
+      "feature": "cat__month_aug",
+      "importance": 0.01687
+    },
+    {
+      "feature": "num__previously_contacted",
+      "importance": 0.01618
+    },
+    {
+      "feature": "cat__month_apr",
+      "importance": 0.01617
+    },
+    {
+      "feature": "cat__marital_married",
+      "importance": 0.01577
+    },
+    {
+      "feature": "cat__month_jun",
+      "importance": 0.01543
+    },
+    {
+      "feature": "cat__month_oct",
+      "importance": 0.01487
+    },
+    {
+      "feature": "cat__month_mar",
+      "importance": 0.01322
+    },
+    {
+      "feature": "cat__job_blue-collar",
+      "importance": 0.01259
+    },
+    {
+      "feature": "cat__marital_single",
+      "importance": 0.01251
+    },
+    {
+      "feature": "cat__poutcome_failure",
+      "importance": 0.01181
+    },
+    {
+      "feature": "cat__loan_no",
+      "importance": 0.01163
+    },
+    {
+      "feature": "cat__month_jul",
+      "importance": 0.01163
+    }
+  ],
+  "plot_paths": {
+    "confusion_matrix": "images/ml/confusion_matrix.png",
+    "roc_curve": "images/ml/roc_curve.png",
+    "pr_curve": "images/ml/pr_curve.png",
+    "feature_importance": "images/ml/feature_importance.png"
+  },
+  "f1_at_cv_optimal_threshold_on_test": 0.4775
+}
